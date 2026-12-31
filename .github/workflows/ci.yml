@@ -13,8 +13,14 @@ jobs:
     name: verify
     # Pinned so one commit cannot pass on one image and fail on another.
     runs-on: ubuntu-24.04
+    env:
+      GOPRIVATE: github.com/octaviosantacruz/productkit
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - name: Configure read-only ProductKit access
+        env:
+          PRODUCTKIT_DEPLOY_KEY: ${{ secrets.PRODUCTKIT_DEPLOY_KEY }}
+        run: .github/scripts/productkit-access.sh
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with:
           go-version-file: go.mod
@@ -29,8 +35,14 @@ jobs:
   postgres:
     name: postgres integration (disposable cluster)
     runs-on: ubuntu-24.04
+    env:
+      GOPRIVATE: github.com/octaviosantacruz/productkit
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - name: Configure read-only ProductKit access
+        env:
+          PRODUCTKIT_DEPLOY_KEY: ${{ secrets.PRODUCTKIT_DEPLOY_KEY }}
+        run: .github/scripts/productkit-access.sh
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with:
           go-version-file: go.mod
