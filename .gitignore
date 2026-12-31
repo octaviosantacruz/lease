@@ -17,3 +17,7 @@ coverage.out
 /lease
 /lease-lab/
 /lease-site/
+
+# Local Go workspace for ProductKit development; do not commit.
+go.work
+go.work.sum

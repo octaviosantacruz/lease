@@ -22,8 +22,10 @@ if ! "$pg_bin/pg_ctl" -D "$lab_dir/data" -l "$lab_dir/server.log" -o "-k $lab_di
   cat "$lab_dir/server.log" >&2
   exit 1
 fi
-printf 'lease-disposable-postgres\n' > "$lab_dir/LEASE_DISPOSABLE"
+bash scripts/lib/mark-disposable.sh "$$" "$pg_bin/psql" -h "$lab_dir/socket" -U lease_lab_admin -d postgres
 export LEASE_PG_BIN="$pg_bin"
 export LEASE_PG_TEST_DIR="$lab_dir"
 export LEASE_PG_TEST_DSN="host=$lab_dir/socket user=lease_lab_admin dbname=postgres sslmode=disable"
-go test -race -count=1 -v ./internal/provider/postgres
+go run github.com/octaviosantacruz/productkit/cmd/testgate \
+  -pkg ./internal/provider/postgres -race \
+  -require TestDisposablePostgresContract,TestPreflightRejectsDangerousPathsWithoutBlockingCleanup,TestRestrictedOperatorBrokerLifecycle,TestCatalogPaths,TestPostgresURIStartupOptionEncoding

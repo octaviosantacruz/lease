@@ -9,8 +9,10 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/octaviosantacruz/productkit/testguard"
 )
 
 // disposableAdmin refuses arbitrary DSNs even when an environment variable exists.
@@ -21,17 +23,38 @@ func disposableAdmin(t *testing.T) (*sql.DB, string) {
 		t.Skip("run scripts/test-postgres.sh for disposable integration")
 	}
 	dir := os.Getenv("LEASE_PG_TEST_DIR")
-	marker, err := os.ReadFile(filepath.Join(dir, "LEASE_DISPOSABLE"))
 	parsed, parseErr := pgx.ParseConfig(dsn)
-	if err != nil || string(marker) != "lease-disposable-postgres\n" || parseErr != nil || parsed.Host != filepath.Join(dir, "socket") || parsed.User != "lease_lab_admin" {
+	if parseErr != nil || parsed.Host != filepath.Join(dir, "socket") || parsed.User != "lease_lab_admin" {
 		t.Fatal("refusing non-disposable target")
 	}
+	verifyDisposableMark(t, dsn)
 	db, err := sql.Open("pgx", dsn)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { db.Close() })
 	return db, dsn
+}
+
+// verifyDisposableMark requires the cluster itself to carry a testguard mark
+// owned by an ancestor of this test process.
+func verifyDisposableMark(t *testing.T, dsn string) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	conn, err := pgx.Connect(ctx, dsn)
+	if err != nil {
+		t.Fatal("disposable test cluster unreachable")
+	}
+	defer conn.Close(ctx)
+	err = testguard.Verify(func(sql string) (string, error) {
+		var mark string
+		err := conn.QueryRow(ctx, sql).Scan(&mark)
+		return mark, err
+	})
+	if err != nil {
+		t.Fatalf("refusing non-disposable target: %v", err)
+	}
 }
 func operatorDSN(t *testing.T, adminDSN, operator string) string {
 	t.Helper()
