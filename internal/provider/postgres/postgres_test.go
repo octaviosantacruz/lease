@@ -22,14 +22,11 @@ func TestDisposablePostgresContract(t *testing.T) {
 		t.Skip("run scripts/test-postgres.sh for the disposable integration")
 	}
 	dir := os.Getenv("LEASE_PG_TEST_DIR")
-	marker, err := os.ReadFile(filepath.Join(dir, "LEASE_DISPOSABLE"))
-	if err != nil || string(marker) != "lease-disposable-postgres\n" {
-		t.Fatal("private disposable cluster marker required")
-	}
 	parsed, err := pgx.ParseConfig(dsn)
 	if err != nil || parsed.Host != filepath.Join(dir, "socket") || parsed.User != "lease_lab_admin" {
 		t.Fatal("refusing non-disposable target")
 	}
+	verifyDisposableMark(t, dsn)
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	db, err := sql.Open("pgx", dsn)
