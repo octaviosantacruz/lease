@@ -2,7 +2,7 @@ module github.com/octaviosantacruz/lease
 
 go 1.26.0
 
-toolchain go1.27.2
+toolchain go1.27.5
 
 require (
 	github.com/jackc/pgx/v5 v5.11.0
